@@ -1,0 +1,7 @@
+[
+  {"name": "game_profile", "arguments": {}},
+  {"name": "search_symbols", "arguments": {"query": "BaseUnityPlugin", "assembly": "core/BepInEx.dll"}},
+  {"name": "decompile_type", "arguments": {"assembly": "core/BepInEx.dll", "type_name": "BepInEx.BaseUnityPlugin", "offset": 0}},
+  {"name": "write_source", "arguments": {"path": "Plugin.cs", "content": "using BepInEx;\n\n[BepInPlugin(\"local.modassistant.smoke\", \"Mod Assistant Smoke Test\", \"1.0.0\")]\npublic sealed class SmokePlugin : BaseUnityPlugin\n{\n    private void Awake()\n    {\n        Logger.LogInfo(\"Mod Assistant smoke test loaded\");\n    }\n}\n"}},
+  {"name": "build_bepinex", "arguments": {"name": "ModAssistantSmoke"}}
+]

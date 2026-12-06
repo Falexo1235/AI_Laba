@@ -1,0 +1,201 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Комодер</title>
+  <link rel="stylesheet" href="/style.css">
+  <script defer src="/app.js"></script>
+</head>
+<body>
+  <aside class="sidebar" aria-label="Чаты">
+    <div class="brand">
+      <img class="avatar" src="/komoder.jpg" alt="Старинный комод">
+      <div><strong>Комодер</strong><small>Персональный ассистент</small></div>
+    </div>
+    <button class="new-chat" id="new-chat" type="button"><span aria-hidden="true">+</span> Новый чат</button>
+    <nav id="chats" aria-label="История чатов"></nav>
+    <button id="settings-open" class="ghost">Настройки</button>
+    <button id="dashboard-open" class="ghost">Очередь и расход</button>
+    <div class="local"><span class="dot"></span><span id="model">Локальная модель</span></div>
+  </aside>
+  <main>
+    <header class="topbar">
+      <div><small>Рабочий чат</small><h1 id="title">Новый чат</h1></div>
+      <button class="ghost" id="scope-toggle" type="button" aria-controls="permissions" aria-expanded="true">Доступы</button>
+    </header>
+    <div class="conversation" id="conversation" tabindex="0">
+      <div id="messages"></div>
+    </div>
+    <footer class="composer-wrap">
+      <div id="request" aria-live="polite"></div>
+      <div id="feedback" class="feedback" role="status" hidden></div>
+      <form class="composer" id="composer">
+        <label class="sr-only" for="task">Поручение ассистенту</label>
+        <textarea id="task" maxlength="10000" rows="2" placeholder="Опиши проект, мод или поручение…"></textarea>
+        <div class="composer-bar">
+          <span id="activity" aria-live="polite"></span>
+          <div class="composer-actions">
+            <button class="secondary" id="stop" type="button" hidden>Остановить</button>
+            <button class="primary" id="send" type="submit">Отправить</button>
+          </div>
+        </div>
+      </form>
+    </footer>
+  </main>
+  <aside class="permission-panel" id="permissions" aria-label="Доступы чата">
+    <div class="panel-title"><h2>Доступы чата</h2><span>Только для выбранного чата</span></div>
+    <details class="panel-section access-settings">
+      <summary>Настройки доступа агента</summary>
+      <p id="access-status">Общие для всех чатов</p>
+      <div id="access-policy"></div>
+    </details>
+    <section class="panel-section">
+      <h3>Папки</h3>
+      <div id="working-folder"></div>
+      <div id="folders"></div>
+      <div id="known-folders"></div>
+      <button id="bepinex-setup" type="button" class="ghost" hidden>Установить BepInEx…</button>
+      <button id="game-launch" type="button" class="ghost" hidden>Запустить игру…</button>
+      <form id="grant-folder">
+        <label for="folder-mode">Доступ к папке и подпапкам</label>
+        <select id="folder-mode"><option value="read">Чтение</option><option value="write">Чтение и запись</option></select>
+        <label for="grant-scope">Срок новых разрешений для папок и команд</label>
+        <select id="grant-scope">
+          <option value="session">До перезапуска ассистента</option>
+          <option value="permanent">Постоянно для чата</option>
+        </select>
+        <button type="submit" class="secondary">Выбрать папку…</button>
+      </form>
+      <p>Назначение можно указать в сообщении, например «Игра: D:\Games\Game».</p>
+    </section>
+    <section class="panel-section" id="external-section" hidden>
+      <h3>Внешние файлы · чтение</h3>
+      <div id="external-access"></div>
+    </section>
+    <details class="panel-section output-settings">
+      <summary>Общие папки результатов</summary>
+      <p>Используются во всех чатах со следующего поручения.</p>
+      <div id="output-folders"></div>
+    </details>
+    <section class="panel-section">
+      <h3>Команды</h3>
+      <p>Для выключенных операций агент запрашивает разрешение.</p>
+      <div id="commands"></div>
+    </section>
+    <details class="panel-section" id="history-panel">
+      <summary>История файлов</summary>
+      <p>До 1 МиБ на версию файла. Общий бюджет копий — 64 МиБ.</p>
+      <div id="versions"></div>
+    </details>
+    <details class="panel-section" id="installations-panel" hidden>
+      <summary>Установки модов</summary>
+      <div id="installations"></div>
+    </details>
+    <section class="panel-section">
+      <h3>Ход работы</h3>
+      <ol id="events" class="events"></ol>
+    </section>
+  </aside>
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <div class="dialog-heading"><h2 id="settings-title">Настройки Комодера</h2><button class="ghost" data-close="settings-dialog">Закрыть</button></div>
+    <p>Настройки хранятся на этом компьютере.</p>
+    <section id="work-settings" aria-labelledby="work-settings-title">
+      <h3 id="work-settings-title">Общая рабочая папка</h3>
+      <p>Новые чаты будут хранить здесь исходники, скрипты и сборки в отдельных подпапках.</p>
+      <code id="work-settings-path" class="hash"></code>
+      <div class="request-actions"><button id="work-choose" class="secondary">Выбрать папку…</button>
+        <button id="work-reset" class="ghost">Сбросить</button></div>
+    </section>
+    <form id="gateway-settings">
+      <h3>Модели и бюджет</h3>
+      <label>Подключение<select name="provider"><option value="ollama">Локальная Ollama напрямую</option><option value="managed_litellm">LiteLLM — запуск из Комодера</option><option value="litellm">Внешний LiteLLM Proxy</option></select></label>
+      <p id="managed-hint" hidden>Модель и запуск настраиваются в разделе LiteLLM ниже.</p>
+      <label data-gateway-manual>Адрес<input name="base_url" required placeholder="http://127.0.0.1:11434"></label>
+      <label data-gateway-manual>Модель<input name="model" required></label>
+      <label data-gateway-manual>Модель для сжатия контекста<input name="summary_model" placeholder="Основная модель"></label>
+      <label id="external-key-label">Ключ внешнего LiteLLM<input name="key" type="password" autocomplete="new-password" placeholder="Оставь пустым для сохранения текущего"></label>
+      <label data-gateway-manual>Окно контекста<input name="context" type="number" min="4096" required></label>
+      <p>Дневные лимиты для внешних моделей общие для всех интерфейсов. Для локальной Ollama Комодер ведёт учёт токенов без дневного лимита.</p>
+      <label>Токенов в день<input name="daily_tokens" type="number" min="1" required></label>
+      <label>Бюджет USD в день, 0 — без денежного лимита<input name="daily_usd" type="number" min="0" step="0.01"></label>
+      <label>USD за миллион входных токенов<input name="input_per_million" type="number" min="0" step="0.001"></label>
+      <label>USD за миллион выходных токенов<input name="output_per_million" type="number" min="0" step="0.001"></label>
+      <button class="primary">Сохранить модели</button>
+    </form>
+    <section id="managed-proxy" hidden aria-labelledby="proxy-title">
+      <h3 id="proxy-title">LiteLLM в Комодере</h3>
+      <p>Первый запуск скачает официальный образ. Дальше Комодер запускает и останавливает прокси сам. Нужен работающий Docker Desktop.</p>
+      <p id="proxy-status" role="status" aria-live="polite"></p>
+      <form id="proxy-settings">
+        <fieldset id="proxy-fields">
+          <label>Источник модели<select name="backend"><option value="ollama">Ollama на этом компьютере</option><option value="openai">OpenAI</option><option value="anthropic">Anthropic</option><option value="compatible">OpenAI-совместимый сервер</option></select></label>
+          <label>Идентификатор модели<input name="model" required placeholder="qwen3.5:4b"></label>
+          <label id="proxy-base-label">Адрес сервера модели<input name="api_base" placeholder="http://127.0.0.1:11434"></label>
+          <label id="proxy-key-label">Ключ провайдера<input name="key" type="password" autocomplete="new-password" placeholder="Оставь пустым для сохранения текущего"></label>
+          <p id="proxy-key-status"></p>
+          <label id="proxy-clear-label" class="checkbox-label"><input name="clear_key" type="checkbox">Удалить сохранённый ключ провайдера</label>
+          <label>Окно контекста<input name="context" type="number" min="4096" max="1048576" required></label>
+          <label>Локальный порт прокси<input name="port" type="number" min="1024" max="65535" required></label>
+          <label class="checkbox-label"><input name="autostart" type="checkbox">Запускать вместе с Комодером</label>
+        </fieldset>
+        <div class="request-actions">
+          <button type="submit" id="proxy-save" class="secondary">Сохранить</button>
+          <button type="button" id="proxy-start" class="primary">Сохранить и запустить</button>
+          <button type="button" id="proxy-stop" class="ghost">Остановить</button>
+        </div>
+        <p id="proxy-feedback" class="feedback" role="status"></p>
+        <p>Чтобы сменить модель или ключ, сначала останови прокси. Проверка готовности не отправляет платный запрос к модели.</p>
+      </form>
+      <details><summary>Журнал запуска</summary><pre id="proxy-log" class="diff"></pre></details>
+    </section>
+    <form id="telegram-settings">
+      <h3>Telegram</h3>
+      <p id="telegram-status"></p>
+      <label>Токен от BotFather<input name="token" type="password" autocomplete="new-password"></label>
+      <button class="secondary">Подключить бота</button>
+      <button type="button" class="secondary" id="telegram-pair">Привязать мой аккаунт</button>
+      <button type="button" class="ghost" id="telegram-toggle">Приостановить</button>
+      <p id="telegram-pairing"></p>
+    </form>
+    <form id="mcp-settings">
+      <h3>MCP-серверы</h3>
+      <p>Команда запускается в контейнере. Рабочая папка доступна по /workspace. Пример команды ["python3", "-u", "/workspace/server.py"].</p>
+      <label>Список серверов JSON<textarea name="servers" rows="5" spellcheck="false"></textarea></label>
+      <button class="secondary">Сохранить MCP</button>
+    </form>
+    <form id="search-settings">
+      <h3>Поиск в интернете</h3>
+      <label>Сервис<select name="provider"><option value="duck">DuckDuckGo</option><option value="brave">Brave Search API</option></select></label>
+      <label id="brave-key-label" hidden>Ключ Brave Search<input name="key" type="password" autocomplete="new-password" placeholder="Пустое поле оставляет сохранённый ключ"></label>
+      <p id="search-key-state"></p>
+      <button class="secondary">Сохранить поиск</button>
+    </form>
+    <form id="tracing-settings">
+      <h3>Трассировка</h3>
+      <label>Локальный OTLP HTTP-приёмник<input name="endpoint" placeholder="http://127.0.0.1:4318/v1/traces"></label>
+      <button class="secondary">Сохранить</button>
+      <a href="/api/traces" target="_blank" rel="noopener">Открыть OTLP JSON</a>
+    </form>
+    <p class="feedback" id="settings-feedback" role="status"></p>
+    <p class="credit">Фото комода из открытой коллекции <a href="https://www.metmuseum.org/art/collection/search/2004" target="_blank" rel="noopener">The Metropolitan Museum of Art</a>, Public Domain.</p>
+  </dialog>
+  <dialog id="dashboard-dialog" aria-labelledby="dashboard-title">
+    <div class="dialog-heading"><h2 id="dashboard-title">Очередь и расход</h2><button class="ghost" data-close="dashboard-dialog">Закрыть</button></div>
+    <div id="dashboard"></div>
+  </dialog>
+  <dialog id="restore-dialog" aria-labelledby="restore-title">
+    <h2 id="restore-title">Откат файла</h2>
+    <code id="restore-path"></code>
+    <p id="restore-state"></p>
+    <div id="restore-comparison"></div>
+    <p id="restore-error" role="alert"></p>
+    <div id="restore-actions" class="request-actions"></div>
+  </dialog>
+  <dialog id="install-dialog" aria-labelledby="install-title">
+    <div class="dialog-heading"><h2 id="install-title">Установка мода</h2><button class="ghost" data-close="install-dialog">Закрыть</button></div>
+    <div id="install-preview"></div>
+    <p id="install-feedback" role="status" class="feedback"></p>
+  </dialog>
+</body>
+</html>

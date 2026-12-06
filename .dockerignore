@@ -1,0 +1,14 @@
+*
+!Dockerfile
+!sandbox/
+!sandbox/__init__.py
+!sandbox/worker.py
+!sandbox/scope.py
+!net472.nupkg
+!ICSharpCode.Decompiler.dll
+!inspector/
+!inspector/*.cs
+!inspector/*.csproj
+!decompiler/
+!decompiler/*.cs
+!decompiler/*.csproj
